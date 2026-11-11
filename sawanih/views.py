@@ -1,19 +1,23 @@
 import csv
+import mimetypes
+import os
 import re
+from collections import Counter
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
-from django.http import HttpResponse, JsonResponse
+from django.db import transaction
+from django.db.models import Q
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.http.multipartparser import MultiPartParserError
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .forms import PersonForm
-from .models import COMPLETE, Person
+from .forms import PersonForm, collect_documents, parse_educations
+from .models import Education, Person, PersonDocument, complete_q
 
 PAGE_SIZE = 25
 REPORT_PAGE_SIZE = 50
@@ -50,7 +54,7 @@ def _date(value):
 
 def _filtered(params):
     """Shared by the Reports page and the CSV export so both always agree."""
-    qs = _search(Person.objects.select_related("created_by"), params.get("q"))
+    qs = _search(Person.objects.select_related("created_by").prefetch_related("educations"), params.get("q"))
     d_from, d_to = _date(params.get("date_from")), _date(params.get("date_to"))
     if d_from:
         qs = qs.filter(created_at__date__gte=d_from)
@@ -58,9 +62,9 @@ def _filtered(params):
         qs = qs.filter(created_at__date__lte=d_to)
     status = params.get("status")
     if status == "complete":
-        qs = qs.filter(COMPLETE)
+        qs = qs.filter(complete_q())
     elif status == "incomplete":
-        qs = qs.filter(~COMPLETE)
+        qs = qs.filter(~complete_q())
     return qs
 
 
@@ -69,32 +73,54 @@ def _filtered(params):
 def dashboard(request):
     q = request.GET.get("q", "").strip()
     page = Paginator(_search(Person.objects.all(), q), PAGE_SIZE).get_page(request.GET.get("page"))
-    return render(request, "sawanih/dashboard.html", {"active": "home", "page_obj": page, "q": q})
+    month_start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    stats = {"total": Person.objects.count(),
+             "complete": Person.objects.filter(complete_q()).count(),
+             "this_month": Person.objects.filter(created_at__gte=month_start).count()}
+    return render(request, "sawanih/dashboard.html", {"active": "home", "page_obj": page, "q": q, "stats": stats})
 
 
 @login_required
 def person_new(request):
-    return render(request, "sawanih/person_form.html", {"active": "add", "person": None})
+    return render(request, "sawanih/person_form.html", {"active": "add", "person": None, "docs": {}})
 
 
 @login_required
 def person_edit(request, pk):
-    return render(request, "sawanih/person_form.html",
-                  {"active": "home", "person": get_object_or_404(Person, pk=pk)})
+    person = get_object_or_404(Person.objects.prefetch_related("educations", "documents"), pk=pk)
+    docs = {kind: [d for d in person.documents.all() if d.kind == kind] for kind, _ in PersonDocument.KINDS}
+    return render(request, "sawanih/person_form.html", {"active": "home", "person": person, "docs": docs})
 
 
 @login_required
 def person_detail(request, pk):
-    person = get_object_or_404(Person.objects.select_related("created_by", "updated_by"), pk=pk)
-    return render(request, "sawanih/person_detail.html", {"active": "home", "p": person})
+    person = get_object_or_404(Person.objects.select_related("created_by", "updated_by")
+                               .prefetch_related("educations", "documents"), pk=pk)
+    doc_groups = [(label, [d for d in person.documents.all() if d.kind == kind]) for kind, label in PersonDocument.KINDS]
+    return render(request, "sawanih/person_detail.html", {"active": "home", "p": person, "doc_groups": doc_groups})
+
+
+@login_required
+def document_file(request, pk):
+    """ID cards and certificates are private: only logged-in users can open them, never via a public /media/ URL."""
+    doc = get_object_or_404(PersonDocument, pk=pk)
+    ext = os.path.splitext(doc.file.name)[1].lower()
+    try:
+        resp = FileResponse(doc.file.open("rb"), content_type=mimetypes.types_map.get(ext, "application/octet-stream"),
+                            filename=f"{doc.kind}-{doc.pk}{ext}")      # shown inline in the browser
+    except FileNotFoundError:
+        raise Http404
+    resp["Cache-Control"] = "private, no-store"
+    return resp
 
 
 # ----------------------------------------------------------------- reports
 @login_required
 def reports(request):
     qs = _filtered(request.GET)
-    stats = qs.aggregate(total=Count("id"), complete=Count("id", filter=COMPLETE))
-    stats["incomplete"] = stats["total"] - stats["complete"]
+    total = qs.count()
+    complete = qs.filter(complete_q()).count()
+    stats = {"total": total, "complete": complete, "incomplete": total - complete}
     page = Paginator(qs, REPORT_PAGE_SIZE).get_page(request.GET.get("page"))
     return render(request, "sawanih/reports.html",
                   {"active": "reports", "page_obj": page, "stats": stats, "f": request.GET})
@@ -108,6 +134,11 @@ def _cell(value):
     return s
 
 
+def _edu_text(p):
+    return " | ".join(f"{e.degree} - {e.institution}" + (f" ({e.graduation_year})" if e.graduation_year else "")
+                      for e in p.educations.all())
+
+
 @login_required
 def reports_export(request):
     qs = _filtered(request.GET)
@@ -116,12 +147,12 @@ def reports_export(request):
     resp.write("﻿")        # BOM so Excel reads Pashto text correctly
     w = csv.writer(resp)
     w.writerow(["بشپړ نوم", "د پلار نوم", "د نیکه نوم", "د زېږېدو نېټه", "د تذکرې شمېره", "تلیفون",
-                "بریښنالیک", "پته", "درجه", "موسسه", "د فراغت کال", "دنده", "اداره", "د پیل نېټه",
+                "بریښنالیک", "پته", "تحصیلي معلومات", "دنده", "اداره", "د پیل نېټه",
                 "حالت", "د ثبت نېټه", "ثبت کوونکی"])
-    for p in qs.iterator():
+    for p in qs.iterator(chunk_size=500):
         w.writerow([_cell(x) for x in (
             p.full_name, p.father_name, p.grandfather_name, p.date_of_birth, p.id_number, p.phone,
-            p.email, p.address, p.degree, p.institution, p.graduation_year, p.job_title, p.organization,
+            p.email, p.address, _edu_text(p), p.job_title, p.organization,
             p.start_date, "بشپړ" if p.is_complete else "نابشپړ",
             timezone.localtime(p.created_at).strftime("%Y-%m-%d %H:%M"),
             p.created_by.get_username() if p.created_by else "")])
@@ -129,16 +160,52 @@ def reports_export(request):
 
 
 # --------------------------------------------------------------------- API
+def _sync_educations(person, rows):
+    """Make the person's education rows match the submitted list (update, add, remove)."""
+    existing = {e.pk: e for e in person.educations.all()}
+    keep = set()
+    for pos, r in enumerate(rows):
+        e = existing.get(r["id"])
+        if e:
+            e.degree, e.institution = r["degree"], r["institution"]
+            e.graduation_year, e.position = r["graduation_year"], pos
+            e.save()
+        else:
+            e = Education.objects.create(person=person, degree=r["degree"], institution=r["institution"],
+                                         graduation_year=r["graduation_year"], position=pos)
+        keep.add(e.pk)
+    person.educations.exclude(pk__in=keep).delete()
+
+
+def _add_documents(person, new_docs, user):
+    for kind, f, ext in new_docs:
+        original = f.name
+        f.name = "upload" + ext                  # extension comes from the checked file type
+        PersonDocument.objects.create(person=person, kind=kind, file=f,
+                                      original_name=original[:120], uploaded_by=user)
+
+
 @login_required
 @require_POST
 def api_person_create(request):
-    """POST /api/persons/  — multipart form data, photo optional."""
+    """POST /api/persons/  — multipart: person fields + edu_* rows + id_card_files / experience_files / education_files."""
     form = PersonForm(request.POST, request.FILES)
+    edu_rows, edu_errors = parse_educations(request.POST, set())
+    doc_errors, new_docs = collect_documents(request.FILES, {})
+    errors = {}
     if not form.is_valid():
-        return _json({"errors": _errors(form)}, 400)
-    person = form.save(commit=False)
-    person.created_by = request.user            # audit: who ...
-    person.save()                               # ... and when (created_at is automatic)
+        errors.update(_errors(form))
+    errors.update(edu_errors)
+    errors.update(doc_errors)
+    if errors:
+        return _json({"errors": errors}, 400)
+
+    with transaction.atomic():
+        person = form.save(commit=False)
+        person.created_by = request.user            # audit: who ...
+        person.save()                               # ... and when (created_at is automatic)
+        _sync_educations(person, edu_rows)
+        _add_documents(person, new_docs, request.user)
     messages.success(request, "شخص په بریالیتوب ثبت شو.")
     return _json({"id": person.pk}, 201)
 
@@ -152,14 +219,16 @@ def api_person_item(request, pk):
     if request.method == "DELETE":
         if not request.user.has_perm("sawanih.delete_person"):
             return _json({"error": "تاسو د ړنګولو اجازه نه لرئ."}, 403)
-        photo_name, storage = person.photo.name, person.photo.storage
-        person.delete()
-        if photo_name:
-            storage.delete(photo_name)
+        files = [(d.file.storage, d.file.name) for d in person.documents.all()]
+        if person.photo:
+            files.append((person.photo.storage, person.photo.name))
+        person.delete()                              # education + document rows go with it
+        for storage, name in files:
+            storage.delete(name)
         messages.success(request, "ریکارډ ړنګ شو.")
         return _json({"ok": True})
 
-    # PUT: Django only parses multipart bodies for POST, so parse it by hand (keeps photo upload working).
+    # PUT: Django only parses multipart bodies for POST, so parse it by hand (keeps uploads working).
     if request.content_type != "multipart/form-data":
         return _json({"error": "bad request"}, 400)
     try:
@@ -167,14 +236,34 @@ def api_person_item(request, pk):
     except MultiPartParserError:
         return _json({"error": "bad request"}, 400)
 
-    old_photo = person.photo.name               # read BEFORE the form touches the instance
-    form = PersonForm(data, files, instance=person)   # instance => unique-ID check ignores this person
+    old_photo = person.photo.name                    # read BEFORE the form touches the instance
+    existing_docs = list(person.documents.all())
+    remove_ids = {int(x) for x in data.getlist("remove_docs") if x.isdigit()}
+    kept = Counter(d.kind for d in existing_docs if d.pk not in remove_ids)
+
+    form = PersonForm(data, files, instance=person)  # instance => unique-ID check ignores this person
+    edu_rows, edu_errors = parse_educations(data, {e.pk for e in person.educations.all()})
+    doc_errors, new_docs = collect_documents(files, kept)
+    errors = {}
     if not form.is_valid():
-        return _json({"errors": _errors(form)}, 400)
-    person = form.save(commit=False)
-    person.updated_by = request.user
-    person.save()
+        errors.update(_errors(form))
+    errors.update(edu_errors)
+    errors.update(doc_errors)
+    if errors:
+        return _json({"errors": errors}, 400)
+
+    removed = [d for d in existing_docs if d.pk in remove_ids]
+    removed_files = [(d.file.storage, d.file.name) for d in removed]
+    with transaction.atomic():
+        person = form.save(commit=False)
+        person.updated_by = request.user
+        person.save()
+        _sync_educations(person, edu_rows)
+        PersonDocument.objects.filter(pk__in=[d.pk for d in removed]).delete()
+        _add_documents(person, new_docs, request.user)
+    for storage, name in removed_files:              # delete files only after the database change succeeded
+        storage.delete(name)
     if old_photo and "photo" in files and old_photo != person.photo.name:
-        person.photo.storage.delete(old_photo)  # drop the replaced file
+        person.photo.storage.delete(old_photo)
     messages.success(request, "د شخص معلومات په بریالیتوب تازه شول.")
     return _json({"id": person.pk})

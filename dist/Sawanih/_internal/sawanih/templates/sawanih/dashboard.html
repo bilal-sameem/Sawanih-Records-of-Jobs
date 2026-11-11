@@ -1,0 +1,86 @@
+{% extends "sawanih/base.html" %}{% load static sawanih_extras %}
+{% block title %}سوانح | کورپاڼه{% endblock %}
+{% block body_class %}home{% endblock %}
+{% block css %}<link rel="stylesheet" href="{% static 'sawanih/pages.css' %}">{% endblock %}
+{% block content %}
+<main class="home">
+  <section class="hero">
+    <div class="inner hero-inner">
+      <div>
+        <h1>د اشخاصو سوانح <span class="hl">په منظم ډول ثبت کړئ</span></h1>
+        <p class="lead">شخصي، تحصیلي او دندې معلومات، د تذکرې او نورو اسنادو سره یو ځای، په خوندي او منظم ډول ثبت کړئ، وګورئ او راپور ترې واخلئ.</p>
+        <a class="btn primary" href="{% url 'sawanih:person_new' %}">＋ نوی شخص ثبت کړئ</a>
+      </div>
+      <aside class="hero-card" aria-label="د سیستم لنډیز">
+        <h2>د سیستم لنډیز</h2>
+        <dl>
+          <div><dt>ټول ثبت شوي اشخاص</dt><dd>{{ stats.total|pd }}</dd></div>
+          <div><dt>بشپړ ریکارډونه</dt><dd>{{ stats.complete|pd }}</dd></div>
+          <div><dt>پدې میاشت کې ثبت شوي</dt><dd>{{ stats.this_month|pd }}</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section class="features">
+    <div class="inner">
+      <h2>ټول اړین کارونه په یوه سیستم کې</h2>
+      <p class="sub">له سوانحو سیستم سره څه کولی شئ؟</p>
+      <div class="cards">
+        <a class="card" href="{% url 'sawanih:person_new' %}">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M18 8v6M15 11h6"/></svg></span>
+          <h3>نوي اشخاص ثبتول</h3>
+          <p>د شخص شخصي، تحصیلي او دندې معلومات، عکس او اړین اسناد په یوه فورمه کې ثبت کړئ.</p>
+        </a>
+        <a class="card" href="#persons">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+          <h3>کتل او سمون</h3>
+          <p>د هر شخص بشپړ پروفایل وګورئ، معلومات سم کړئ یا ریکارډ ړنګ کړئ.</p>
+        </a>
+        <a class="card" href="{% url 'sawanih:reports' %}">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18"/><rect x="5" y="11" width="3.5" height="8"/><rect x="10.5" y="5" width="3.5" height="14"/><rect x="16" y="9" width="3.5" height="10"/></svg></span>
+          <h3>راپورونه او ډاونلوډ</h3>
+          <p>د نېټې یا حالت له مخې اشخاص فلټر کړئ، چاپ یې کړئ یا د CSV فایل په توګه ډاونلوډ کړئ.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="people inner" id="persons" aria-labelledby="people-h">
+    <div class="panel">
+      <div class="head" style="margin-bottom:10px"><div><h2 id="people-h" style="margin:0">ثبت شوي اشخاص</h2><p class="sub">ټول: {{ page_obj.paginator.count|pd }}</p></div></div>
+      <form class="toolbar" method="get" role="search">
+        <input type="search" name="q" value="{{ q }}" placeholder="د نوم، تذکرې، تلیفون یا ادارې له مخې لټون..." aria-label="لټون">
+        <button class="btn" type="submit">لټون</button>
+        {% if q %}<a class="btn" href="{% url 'sawanih:dashboard' %}#persons">پاکول</a>{% endif %}
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>نوم</th><th>د پلار نوم</th><th>د تذکرې شمېره</th><th>تلیفون</th><th>دنده</th><th>عملیات</th></tr></thead>
+          <tbody>
+            {% for p in page_obj %}
+            <tr>
+              <td><a class="name" href="{% url 'sawanih:person_detail' p.pk %}">{{ p.full_name }}</a></td>
+              <td>{{ p.father_name }}</td>
+              <td>{{ p.id_number }}</td>
+              <td dir="ltr" style="text-align:right">{{ p.phone }}</td>
+              <td>{{ p.job_title|default:"—" }}</td>
+              <td><div class="row-actions">
+                <a class="btn sm" href="{% url 'sawanih:person_detail' p.pk %}">کتل</a>
+                <a class="btn sm" href="{% url 'sawanih:person_edit' p.pk %}">سمول</a>
+                {% if perms.sawanih.delete_person %}<button type="button" class="btn sm danger" data-delete-url="{% url 'sawanih:api_person_item' p.pk %}" data-name="{{ p.full_name }}">ړنګول</button>{% endif %}
+              </div></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="empty">{% if q %}پایله ونه موندل شوه.{% else %}تر اوسه هېڅوک ثبت شوی نه دی. <a href="{% url 'sawanih:person_new' %}">لومړی شخص ثبت کړئ</a>{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "sawanih/_pager.html" %}
+    </div>
+  </section>
+</main>
+{% include "sawanih/_confirm_dialog.html" %}
+{% endblock %}
+{% block js %}<script src="{% static 'sawanih/person_actions.js' %}"></script>{% endblock %}

@@ -32,13 +32,15 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="eduFieldset">
       <legend>تحصیلي معلومات</legend>
-      <div class="grid">
-        <div class="field" data-name="degree"><label for="degree">درجه</label><input type="text" id="degree" name="degree" value="{{ person.degree|default_if_none:'' }}" maxlength="100"><div class="err"></div></div>
-        <div class="field" data-name="institution"><label for="institution">موسسه</label><input type="text" id="institution" name="institution" value="{{ person.institution|default_if_none:'' }}" maxlength="150"><div class="err"></div></div>
-        <div class="field" data-name="graduation_year"><label for="graduation_year">د فراغت کال</label><input type="number" id="graduation_year" name="graduation_year" value="{{ person.graduation_year|default_if_none:'' }}" min="1950" max="2100" inputmode="numeric" dir="ltr" style="text-align:right"><div class="err"></div></div>
+      <p class="hint" style="margin:0 0 12px">که څوک څو درجې لري (لیسانس، ماستر...)، هره درجه جلا اضافه کړئ.</p>
+      <div id="eduList">
+        {% for e in person.educations.all %}{% include "sawanih/_edu_row.html" with e=e %}{% empty %}{% include "sawanih/_edu_row.html" with e=None %}{% endfor %}
       </div>
+      <div class="field" data-name="edu_list"><div class="err"></div></div>
+      <button type="button" class="btn" id="addEdu">＋ بله درجه اضافه کړئ</button>
+      <template id="eduTemplate">{% include "sawanih/_edu_row.html" with e=None %}</template>
     </fieldset>
 
     <fieldset>
@@ -48,6 +50,15 @@
         <div class="field" data-name="organization"><label for="organization">اداره</label><input type="text" id="organization" name="organization" value="{{ person.organization|default_if_none:'' }}" maxlength="150"><div class="err"></div></div>
         <div class="field" data-name="start_date"><label for="start_date">د پیل نېټه</label><input type="date" id="start_date" name="start_date" value="{{ person.start_date|date:'Y-m-d' }}"><div class="err"></div></div>
       </div>
+    </fieldset>
+
+    <fieldset id="docsFieldset">
+      <legend>اسناد او ضمیمې</legend>
+      <p class="hint" style="margin:0 0 12px">د تذکرې سند اړین دی. د دندې تجربې یا د زده کړې له سندونو لږ تر لږه یو هم اړین دی. عکس یا فایل (JPG، PNG، WEBP، PDF) — هر یو تر 5 MB، تر ۵ فایلونو.</p>
+      {% include "sawanih/_doc_group.html" with field="id_card_files" label="د تذکرې کاپي" req=True docs=docs.id_card %}
+      {% include "sawanih/_doc_group.html" with field="experience_files" label="د دندې تجربې سند" req=False docs=docs.experience %}
+      {% include "sawanih/_doc_group.html" with field="education_files" label="د زده کړې سند" req=False docs=docs.education %}
+      <div class="field" data-name="docs_one_of"><div class="err"></div></div>
     </fieldset>
 
     <fieldset>

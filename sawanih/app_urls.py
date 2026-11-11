@@ -8,6 +8,7 @@ urlpatterns = [
     path("persons/new/", views.person_new, name="person_new"),
     path("persons/<int:pk>/", views.person_detail, name="person_detail"),
     path("persons/<int:pk>/edit/", views.person_edit, name="person_edit"),
+    path("documents/<int:pk>/", views.document_file, name="document_file"),   # login-required file download
     path("reports/", views.reports, name="reports"),
     path("reports/export/", views.reports_export, name="reports_export"),
     # API

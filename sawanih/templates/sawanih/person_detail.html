@@ -34,11 +34,9 @@
   </section>
 
   <section class="panel"><h2>تحصیلي معلومات</h2>
-    <dl class="info">
-      <div><dt>درجه</dt><dd>{{ p.degree|default:"—" }}</dd></div>
-      <div><dt>موسسه</dt><dd>{{ p.institution|default:"—" }}</dd></div>
-      <div><dt>د فراغت کال</dt><dd>{% if p.graduation_year %}{{ p.graduation_year|pd }}{% else %}—{% endif %}</dd></div>
-    </dl>
+    {% for e in p.educations.all %}
+    <div class="edu-card"><b>{{ e.degree }}</b><span>{{ e.institution }}</span>{% if e.graduation_year %}<span class="meta">د فراغت کال: {{ e.graduation_year|pd }}</span>{% endif %}</div>
+    {% empty %}<p class="sub">هېڅ تحصیلي معلومات نشته.</p>{% endfor %}
   </section>
 
   <section class="panel"><h2>دندې او وظیفې معلومات</h2>
@@ -51,6 +49,18 @@
 
   <section class="panel"><h2>اضافي معلومات</h2>
     <dl class="info"><div class="wide"><dt>یادښتونه / سوانح</dt><dd>{{ p.notes|default:"—"|linebreaksbr }}</dd></div></dl>
+  </section>
+
+  <section class="panel"><h2>اسناد او ضمیمې</h2>
+    {% for label, items in doc_groups %}
+    <h3 class="doc-h">{{ label }}</h3>
+    {% if items %}<div class="doc-grid">{% for doc in items %}
+      <a class="doc" href="{% url 'sawanih:document_file' doc.pk %}" target="_blank" rel="noopener">
+        {% if doc.is_image %}<img src="{% url 'sawanih:document_file' doc.pk %}" alt="{{ label }}" loading="lazy">{% else %}<span class="pdf" aria-hidden="true">PDF</span>{% endif %}
+        <small>{{ doc.original_name|default:"فایل" }}</small>
+      </a>{% endfor %}</div>
+    {% else %}<p class="sub">—</p>{% endif %}
+    {% endfor %}
   </section>
 
   <p class="meta">ثبت: {{ p.created_at|date:"Y-m-d H:i"|pd }} — {{ p.created_by.get_username|default:"—" }}{% if p.updated_at and p.updated_by %} · وروستی سمون: {{ p.updated_at|date:"Y-m-d H:i"|pd }} — {{ p.updated_by.get_username }}{% endif %}</p>
