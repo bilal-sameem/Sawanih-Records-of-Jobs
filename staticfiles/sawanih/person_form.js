@@ -4,7 +4,7 @@
   const form = document.getElementById('personForm');
   const summary = document.getElementById('summary');
   const saveBtn = document.getElementById('saveBtn');
-  const today = new Date().toISOString().slice(0, 10);
+  const J = window.Jalali, jToday = J.today();            // solar-calendar helpers (jalali.js)
   const edit = form.dataset.mode === 'edit';            // edit => PUT, create => POST
   const previewBox = document.getElementById('preview');
   const originalPreview = previewBox.innerHTML;         // current photo (edit) or placeholder
@@ -18,6 +18,9 @@
     dob: 'د زېږېدو نېټه سمه نه ده.',
     year: 'د فراغت کال سم نه دی.',
     start: 'د پیل نېټه نشي کولی راتلونکې وي.',
+    date: 'نېټه سمه نه ده. بېلګه: ۱۴۰۵/۰۸/۲۰ (کال/میاشت/ورځ)',
+    letterDate: 'د مکتوب نېټه نشي کولی راتلونکې وي.',
+    letterPair: 'د مکتوب شمېره او نېټه دواړه باید ډک شي.',
     photoType: 'عکس باید JPG، PNG یا WEBP وي.',
     photoSize: 'د عکس اندازه باید له 2 MB څخه کمه وي.',
     eduMax: 'تر ۱۰ درجو زیات نشي ثبتېدلی.',
@@ -64,12 +67,22 @@
   const rules = {
     full_name: v => !v.trim() && MSG.required,
     father_name: v => !v.trim() && MSG.required,
-    date_of_birth: v => !v ? MSG.required : (v > today || v < '1900-01-01') && MSG.dob,
+    date_of_birth: v => { if (!v.trim()) return MSG.required;
+                          const d = J.parse(v);
+                          if (!d) return MSG.date;
+                          return (J.key(d) > J.key(jToday) || d.y < 1279) && MSG.dob; },
     id_number: v => !v.trim() ? MSG.required : !/^[0-9A-Za-z\/\-]{5,30}$/.test(latin(v.trim())) && MSG.id,
     phone: v => { if (!v.trim()) return MSG.required;
                   return !/^\+?\d{9,15}$/.test(latin(v).replace(/[\s\-()]/g, '')) && MSG.phone; },
     email: v => v.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) && MSG.email,
-    start_date: v => v && v > today && MSG.start,
+    start_date: v => { if (!v.trim()) return false;
+                       const d = J.parse(v);
+                       return !d ? MSG.date : J.key(d) > J.key(jToday) && MSG.start; },
+    hire_letter_number: v => !v.trim() && form.elements.hire_letter_date.value.trim() && MSG.letterPair,
+    hire_letter_date: v => { const num = form.elements.hire_letter_number.value.trim();
+                             if (!v.trim()) return num && MSG.letterPair;
+                             const d = J.parse(v);
+                             return !d ? MSG.date : J.key(d) > J.key(jToday) && MSG.letterDate; },
     photo: () => { const f = document.getElementById('photo').files[0];
                    if (!f) return false;
                    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return MSG.photoType;
@@ -96,6 +109,8 @@
     el.addEventListener('blur', () => check(name));
     el.addEventListener('input', () => { if (wrap(name).classList.contains('invalid')) check(name); });
   });
+  ['hire_letter_number', 'hire_letter_date'].forEach(n =>
+    form.elements[n].addEventListener('blur', () => { check('hire_letter_number'); check('hire_letter_date'); }));
   DOC_NAMES.forEach(n => form.elements[n].addEventListener('change', checkDocs));
   form.addEventListener('change', e => { if (e.target.name === 'remove_docs') checkDocs(); });
 
@@ -143,7 +158,7 @@
     const set = (n, m) => markError(row.querySelector('.field[data-name="' + n + '"]'), m);
     set('edu_degree', used && !degree ? MSG.required : '');
     set('edu_institution', used && !inst ? MSG.required : '');
-    const yearBad = year && !(/^\d{4}$/.test(year) && +year >= 1950 && +year <= new Date().getFullYear() + 6);
+    const yearBad = year && !(/^\d{4}$/.test(year) && +year >= 1300 && +year <= jToday.y + 6);
     set('edu_year', yearBad ? MSG.year : '');
     return !(used && (!degree || !inst)) && !yearBad;
   }

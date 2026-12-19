@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}سوانح{% endblock %}</title>
+<style>
+:root{--purple:#413357;--purple-hover:#33284a;--slate:#2c4356;--teal:#9acbd1;--teal-deep:#3f8f9a;--teal-tint:#e4f1f3;
+  --text:#2f3440;--ink:#2a2736;--muted:#5d6470;--faint:#8b8f98;--line:#e8e8e8;--line-strong:#d2d2d6;--red:#b42318;--surface:#fafafa;
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --font:"Epilogue","Segoe UI","Noto Naskh Arabic","Noto Sans Arabic","Vazirmatn",Tahoma,system-ui,-apple-system,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;position:relative;
+  background:linear-gradient(158deg,#413357 22%,#2c4356 91%) fixed;color:var(--text);
+  font-family:var(--font);font-size:18px;line-height:1.8;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0;background:var(--noise);opacity:.16;pointer-events:none}
+button,input{font:inherit;color:inherit}
+::placeholder{color:var(--faint);opacity:1}
+:focus-visible{outline:3px solid var(--teal-deep);outline-offset:2px}
+.wrap{position:relative;width:100%;max-width:420px}
+.brand{text-align:center;font-size:36px;line-height:1.4;font-weight:700;color:#fff;margin-bottom:16px}
+.brand::after{content:"";display:block;width:10px;height:10px;margin:2px auto 0;background:var(--teal);opacity:.85;transform:rotate(45deg)}
+.card{background:var(--surface);border:1px solid rgba(255,255,255,.5);border-radius:14px;padding:32px 28px;box-shadow:0 24px 48px rgba(10,14,30,.35)}
+h1{font-size:26px;line-height:1.45;margin:0 0 4px;color:var(--purple)}
+.sub{margin:0 0 24px;color:var(--muted);font-size:16px}
+.en{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Epilogue","Segoe UI",Arial,sans-serif;font-weight:400;color:#6b7280;font-size:.8em;white-space:nowrap}
+h1 .en{display:block;text-align:right;font-size:16px}
+.field{margin-bottom:16px}
+label{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:16px;font-weight:600;margin-bottom:6px}
+input[type=text],input[type=password]{width:100%;min-height:48px;border:1px solid var(--line-strong);border-radius:10px;padding:8px 14px;font-size:18px;background:#fff;color:var(--text)}
+input:focus{outline:3px solid #cfe6e9;border-color:var(--teal-deep)}
+.field.invalid input{border-color:var(--red)}
+.hint{color:var(--muted);font-size:14px;line-height:1.7;margin-top:5px}
+.err{color:var(--red);font-size:14.5px;margin-top:5px}
+.alert{border-radius:10px;padding:12px 14px;font-size:15.5px;line-height:1.7;margin-bottom:16px}
+.alert.error{background:#fff1f0;color:var(--red);border:1px solid #f0c4c0}
+.alert.info{background:var(--teal-tint);color:var(--slate);border:1px solid #c3dde1}
+.check{display:flex;align-items:center;gap:10px;font-size:15.5px;font-weight:400;color:var(--muted);margin:-2px 0 20px;cursor:pointer;user-select:none}
+.check input{width:20px;height:20px;accent-color:var(--purple);margin:0}
+.check .en{margin-right:auto}
+.btn{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;min-height:50px;border:0;border-radius:10px;padding:0 14px;font-size:18px;font-weight:700;cursor:pointer;background:var(--purple);color:#fff;box-shadow:0 6px 14px rgba(65,51,87,.3)}
+.btn:hover{background:var(--purple-hover)}
+.btn .en{color:rgba(255,255,255,.78);font-weight:500}
+.btn .en::after{content:"|";margin-left:12px;opacity:.5}
+.switch{margin:20px 0 0;text-align:center;font-size:16px;color:var(--muted)}
+.switch a{color:var(--purple);font-weight:700;text-decoration:none}
+.switch a:hover{text-decoration:underline}
+.switch .en{margin-right:.6em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">سوانح</div>
+  <div class="card">
+    {% block body %}{% endblock %}
+  </div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle-pw]').forEach(function (box) {
+  box.addEventListener('change', function () {
+    box.dataset.togglePw.split(' ').forEach(function (id) {
+      document.getElementById(id).type = box.checked ? 'text' : 'password';
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,10 +1,10 @@
 import re
-from datetime import date
-
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 from PIL import Image
 
+from . import jalali
 from .models import Person
 
 # Inline error messages (Pashto). The same texts are used in person_form.js.
@@ -13,6 +13,9 @@ DUP = "دا د تذکرې شمېره مخکې ثبت شوې ده."
 BAD_ID = "د تذکرې شمېره سمه نه ده (۵ تر ۳۰ توري، شمېرې یا - /)."
 BAD_PHONE = "د تلیفون شمېره سمه نه ده. بېلګه: 0700123456"
 BAD_DOB = "د زېږېدو نېټه سمه نه ده."
+BAD_DATE = "نېټه سمه نه ده. بېلګه: ۱۴۰۵/۰۸/۲۰ (کال/میاشت/ورځ)"
+BAD_LETTER_DATE = "د مکتوب نېټه نشي کولی راتلونکې وي."
+LETTER_PAIR = "د مکتوب شمېره او نېټه دواړه باید ډک شي."
 BAD_YEAR = "د فراغت کال سم نه دی."
 BAD_START = "د پیل نېټه نشي کولی راتلونکې وي."
 PHOTO_TYPE = "عکس باید JPG، PNG یا WEBP وي."
@@ -31,11 +34,35 @@ KIND_FIELDS = {"id_card": "id_card_files", "experience": "experience_files", "ed
 _LATIN = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
+EDU_YEAR_MIN = 1300          # graduation years are entered as solar-calendar years, e.g. 1398
+
+
+class JalaliDateField(forms.Field):
+    """Text box holding a solar-calendar date such as 1405/08/20. Cleaned value is a normal `date`."""
+    widget = forms.TextInput
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return None
+        try:
+            return jalali.parse(str(value))
+        except ValueError:
+            raise ValidationError(self.error_messages["invalid"], code="invalid")
+
+    def prepare_value(self, value):
+        return jalali.fmt_input(value) if hasattr(value, "year") else value
+
+
 class PersonForm(forms.ModelForm):
+    date_of_birth = JalaliDateField(required=True)
+    start_date = JalaliDateField(required=False)
+    hire_letter_date = JalaliDateField(required=False)
+
     class Meta:
         model = Person
         fields = ["full_name", "father_name", "grandfather_name", "date_of_birth", "id_number",
-                  "phone", "email", "address", "photo", "job_title", "organization", "start_date", "notes"]
+                  "phone", "email", "address", "photo", "job_title", "organization", "start_date",
+                  "hire_letter_number", "hire_letter_date", "hire_letter_issuer", "notes"]
         error_messages = {"id_number": {"unique": DUP}}
 
     def __init__(self, *args, **kwargs):
@@ -44,6 +71,8 @@ class PersonForm(forms.ModelForm):
             f.error_messages.update(required=REQ, invalid="دا معلومات سم نه دي.",
                                     max_length=TOO_LONG, invalid_image=PHOTO_TYPE)
         self.fields["email"].error_messages["invalid"] = "بریښنالیک سم نه دی."
+        for name in ("date_of_birth", "start_date", "hire_letter_date"):
+            self.fields[name].error_messages["invalid"] = BAD_DATE
 
     def clean_id_number(self):
         v = self.cleaned_data["id_number"].strip()
@@ -59,15 +88,31 @@ class PersonForm(forms.ModelForm):
 
     def clean_date_of_birth(self):
         v = self.cleaned_data["date_of_birth"]
-        if v > date.today() or v.year < 1900:
+        if v > timezone.localdate() or v.year < 1900:
             raise ValidationError(BAD_DOB)
         return v
 
     def clean_start_date(self):
         v = self.cleaned_data["start_date"]
-        if v and v > date.today():
+        if v and v > timezone.localdate():
             raise ValidationError(BAD_START)
         return v
+
+    def clean_hire_letter_number(self):
+        return self.cleaned_data["hire_letter_number"].strip()
+
+    def clean_hire_letter_date(self):
+        v = self.cleaned_data["hire_letter_date"]
+        if v and v > timezone.localdate():
+            raise ValidationError(BAD_LETTER_DATE)
+        return v
+
+    def clean(self):
+        data = super().clean()
+        number, when = data.get("hire_letter_number"), data.get("hire_letter_date")
+        if "hire_letter_number" in data and "hire_letter_date" in data and bool(number) != bool(when):
+            self.add_error("hire_letter_date" if number else "hire_letter_number", LETTER_PAIR)
+        return data
 
     def clean_photo(self):
         img = self.cleaned_data.get("photo")
@@ -109,7 +154,7 @@ def parse_educations(data, existing_ids):
             errors[f"edu_{i}_institution"] = TOO_LONG
         grad = None
         if year:
-            if re.fullmatch(r"\d{4}", year) and 1950 <= int(year) <= date.today().year + 6:
+            if re.fullmatch(r"\d{4}", year) and EDU_YEAR_MIN <= int(year) <= jalali.today()[0] + 6:
                 grad = int(year)
             else:
                 errors[f"edu_{i}_year"] = BAD_YEAR

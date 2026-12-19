@@ -1,0 +1,31 @@
+{% extends "authenticate/auth_base.html" %}
+{% block title %}پټنوم بدلول | Reset password | سوانح{% endblock %}
+{% block body %}
+<h1>پټنوم بدل کړئ <span class="en">Reset password</span></h1>
+<p class="sub">د کاروونکي نوم او هغه کلمه ولیکئ چې د حساب جوړولو پر مهال مو ټاکلې وه.</p>
+{% if errors.form %}<div class="alert error" role="alert">{{ errors.form }}</div>{% endif %}
+<form method="post" action="{% url 'forgot' %}" novalidate>
+  {% csrf_token %}
+  <div class="field">
+    <label for="username">د کاروونکي نوم <span class="en">Username</span></label>
+    <input type="text" id="username" name="username" value="{{ values.username }}" autocomplete="username" dir="ltr" style="text-align:right" autofocus required>
+  </div>
+  <div class="field">
+    <label for="recovery">د بیا ترلاسه کولو کلمه <span class="en">Recovery word</span></label>
+    <input type="text" id="recovery" name="recovery" autocomplete="off" required>
+  </div>
+  <div class="field{% if errors.password1 %} invalid{% endif %}">
+    <label for="password1">نوی پټنوم <span class="en">New password</span></label>
+    <input type="password" id="password1" name="password1" autocomplete="new-password" dir="ltr" style="text-align:right" required>
+    {% if errors.password1 %}<div class="err">{{ errors.password1 }}</div>{% endif %}
+  </div>
+  <div class="field{% if errors.password2 %} invalid{% endif %}">
+    <label for="password2">د پټنوم تکرار <span class="en">Confirm password</span></label>
+    <input type="password" id="password2" name="password2" autocomplete="new-password" dir="ltr" style="text-align:right" required>
+    {% if errors.password2 %}<div class="err">{{ errors.password2 }}</div>{% endif %}
+  </div>
+  <label class="check"><input type="checkbox" data-toggle-pw="password1 password2"><span>پټنومونه وښایاست</span><span class="en">Show passwords</span></label>
+  <button class="btn" type="submit">پټنوم بدل کړئ<span class="en">Reset</span></button>
+</form>
+<p class="switch"><a href="{% url 'login' %}">بېرته ننوتلو ته <span class="en">Back to sign in</span></a></p>
+{% endblock %}

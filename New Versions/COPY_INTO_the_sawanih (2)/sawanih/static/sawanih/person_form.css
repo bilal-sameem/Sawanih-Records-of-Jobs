@@ -1,0 +1,50 @@
+/* Add / edit person form.  Tokens come from shell.css. */
+main{width:100%;max-width:940px;margin:0 auto;padding:var(--s6) var(--s5) var(--s7);min-width:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:var(--s4);margin-bottom:var(--s5);flex-wrap:wrap}
+h1{font-size:var(--fs-xl);margin:0}
+fieldset{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:var(--s5) var(--s5) var(--s2);margin:0 0 var(--s5);min-width:0}
+/* legend sits inside the white card (not on its border) so it stays readable on the gradient page */
+legend{float:inline-start;width:100%;padding:0 0 var(--s3);margin:0;font-size:var(--fs-md);font-weight:700;color:var(--purple)}
+legend+*{clear:both}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s1) var(--s5)}
+.field{margin-bottom:var(--s4);min-width:0}
+.field.wide{grid-column:1/-1}
+label{display:block;font-size:var(--fs-sm);font-weight:600;margin-bottom:var(--s2);color:var(--text)}
+.req{color:var(--red);margin-inline-start:3px}
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],select,textarea{width:100%;min-height:var(--control-h);border:1px solid var(--line-strong);border-radius:var(--r);padding:var(--s2) var(--s3);font-size:var(--fs-base);background:var(--field);color:var(--text)}
+input[type=file]{width:100%;font-size:var(--fs-sm)}
+textarea{min-height:110px;resize:vertical;line-height:1.8}
+input:focus,textarea:focus,select:focus{outline:3px solid #cfe6e9;border-color:var(--teal-deep)}
+.field.invalid input,.field.invalid textarea{border-color:var(--red);background:#fff8f7}
+.err{display:none;color:var(--red);font-size:var(--fs-xs);margin-top:var(--s1)}
+.field.invalid .err{display:block}
+.hint{font-size:var(--fs-xs);color:var(--muted);margin-top:var(--s1)}
+.photo-row{display:flex;gap:var(--s4);align-items:center}
+.preview{width:88px;height:88px;border-radius:50%;background:var(--teal-tint);color:var(--slate);display:grid;place-items:center;font-size:34px;overflow:hidden;flex-shrink:0}
+.preview span{line-height:1}.preview img{width:100%;height:100%;object-fit:cover}
+.actions{display:flex;gap:var(--s3);flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--control-h);border:1px solid transparent;border-radius:var(--r);padding:0 var(--s6);font-size:var(--fs-base);font-weight:700;cursor:pointer;text-decoration:none}
+.btn.save{background:var(--teal);color:#1f2a30;box-shadow:0 6px 14px rgba(10,14,30,.25)}
+.btn.save:hover{background:#b4dade}
+.btn.save[disabled]{opacity:.6;cursor:wait}
+.btn.cancel{background:var(--surface);color:var(--purple);border-color:transparent}
+.btn.cancel:hover{background:#fff}
+.summary{display:none;background:var(--red-tint);border:1px solid var(--red-line);color:var(--red);border-radius:var(--r);padding:var(--s3) var(--s4);margin-bottom:var(--s4);font-size:var(--fs-sm)}
+.summary.show{display:block}
+
+/* dynamic education rows + documents */
+.field label input{display:block;margin-top:6px}
+.edu-row{border:1px solid var(--line);border-radius:var(--r);padding:var(--s4) var(--s4) var(--s1);margin-bottom:var(--s4);background:var(--surface-2)}
+.edu-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s3);font-size:var(--fs-base);font-weight:600;color:var(--ink)}
+.btn.sm{min-height:38px;padding:0 var(--s3);font-size:var(--fs-xs)}
+.btn.danger{background:var(--field);color:var(--red);border-color:var(--red-line)}
+.btn.danger:hover{background:var(--red-tint)}
+#addEdu{background:var(--field);color:var(--purple);border:1px dashed var(--teal-deep);margin-bottom:var(--s4);font-size:var(--fs-sm);padding:0 var(--s4);min-height:42px}
+#addEdu:hover{background:var(--teal-tint)}
+.doc-list{list-style:none;margin:0 0 var(--s2);padding:0;display:grid;gap:var(--s2)}
+.doc-list li{display:flex;justify-content:space-between;gap:var(--s3);align-items:center;font-size:var(--fs-sm);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--field)}
+.doc-list a{color:var(--purple);overflow-wrap:anywhere}
+.doc-list .rm{display:flex;align-items:center;gap:var(--s2);margin:0;font-size:var(--fs-xs);font-weight:400;color:var(--muted);white-space:nowrap}
+.edu-head .btn,.btn.sm{width:auto}
+@media(min-width:721px){.edu-row .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){main{padding:var(--s5) var(--s4) var(--s6)}.grid{grid-template-columns:1fr}.btn{width:100%}fieldset{padding:var(--s4) var(--s4) var(--s1)}h1{font-size:var(--fs-lg)}}

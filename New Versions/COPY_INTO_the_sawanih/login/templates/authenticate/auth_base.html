@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}سوانح{% endblock %}</title>
+<style>
+:root{--brand:#2e7d32;--text:#263238;--ink:#1f2a30;--muted:#5b6770;--faint:#8a959c;--line:#e3e6e3;--line-strong:#cfd5d1;--red:#b42318;--bg:#fbfbfa;--btn:#c99a1c;--btn-hover:#b3860f;--btn-ink:#1f2a30;
+  --font:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic","Vazirmatn",Tahoma,system-ui,-apple-system,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg);color:var(--text);
+  font-family:var(--font);font-size:18px;line-height:1.8;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input{font:inherit;color:inherit}
+::placeholder{color:var(--faint);opacity:1}
+:focus-visible{outline:3px solid #81c784;outline-offset:2px}
+.wrap{width:100%;max-width:420px}
+.brand{text-align:center;font-size:34px;line-height:1.4;font-weight:700;color:var(--brand);margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:32px 28px}
+h1{font-size:26px;line-height:1.45;margin:0 0 4px;color:var(--ink)}
+.sub{margin:0 0 24px;color:var(--muted);font-size:16px}
+.en{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI",Arial,sans-serif;font-weight:400;color:#6f7e87;font-size:.8em;white-space:nowrap}
+h1 .en{display:block;text-align:right;font-size:16px}
+.field{margin-bottom:16px}
+label{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:16px;font-weight:600;margin-bottom:6px}
+input[type=text],input[type=password]{width:100%;min-height:48px;border:1px solid var(--line-strong);border-radius:10px;padding:8px 14px;font-size:18px;background:#fff;color:var(--text)}
+input:focus{outline:3px solid #c8e6c9;border-color:var(--brand)}
+.field.invalid input{border-color:var(--red)}
+.err{color:var(--red);font-size:14.5px;margin-top:5px}
+.alert{border-radius:10px;padding:12px 14px;font-size:15.5px;line-height:1.7;margin-bottom:16px}
+.alert.error{background:#fff1f0;color:var(--red);border:1px solid #f0c4c0}
+.alert.info{background:#f1f8f1;color:#1b5e20;border:1px solid #cfe5d0}
+.check{display:flex;align-items:center;gap:10px;font-size:15.5px;font-weight:400;color:var(--muted);margin:-2px 0 20px;cursor:pointer;user-select:none}
+.check input{width:20px;height:20px;accent-color:var(--brand);margin:0}
+.check .en{margin-right:auto}
+.btn{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;min-height:50px;border:0;border-radius:10px;padding:0 14px;font-size:18px;font-weight:700;cursor:pointer;background:var(--btn);color:var(--btn-ink)}
+.btn:hover{background:var(--btn-hover)}
+.btn .en{color:#4a3b0a;font-weight:600}
+.btn .en::after{content:"|";margin-left:12px;opacity:.45}
+.switch{margin:20px 0 0;text-align:center;font-size:16px;color:var(--muted)}
+.switch a{color:var(--brand);font-weight:700;text-decoration:none}
+.switch a:hover{text-decoration:underline}
+.switch .en{margin-right:.6em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">سوانح</div>
+  <div class="card">
+    {% block body %}{% endblock %}
+  </div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle-pw]').forEach(function (box) {
+  box.addEventListener('change', function () {
+    box.dataset.togglePw.split(' ').forEach(function (id) {
+      document.getElementById(id).type = box.checked ? 'text' : 'password';
+    });
+  });
+});
+</script>
+</body>
+</html>

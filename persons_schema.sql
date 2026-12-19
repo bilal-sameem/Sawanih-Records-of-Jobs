@@ -14,6 +14,9 @@ CREATE TABLE sawanih_person (
   job_title        VARCHAR(150) NOT NULL DEFAULT '',
   organization     VARCHAR(150) NOT NULL DEFAULT '',
   start_date       DATE         NULL,
+  hire_letter_number   VARCHAR(60)  NOT NULL DEFAULT '',   -- مکتوب شمېره
+  hire_letter_date     DATE,                          -- stored as a normal date, shown as solar date
+  hire_letter_issuer   VARCHAR(150) NOT NULL DEFAULT '',
   notes            TEXT         NOT NULL DEFAULT '',
   created_by_id    INTEGER NULL REFERENCES auth_user(id) ON DELETE SET NULL,
   created_at       DATETIME NOT NULL,

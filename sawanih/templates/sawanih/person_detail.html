@@ -1,6 +1,6 @@
 {% extends "sawanih/base.html" %}{% load static sawanih_extras %}
 {% block title %}{{ p.full_name }} | سوانح{% endblock %}
-{% block css %}<link rel="stylesheet" href="{% static 'sawanih/pages.css' %}">{% endblock %}
+{% block css %}<style>{% include 'sawanih/css/pages.css' %}</style>{% endblock %}
 {% block content %}
 <main>
   <div class="head">
@@ -15,7 +15,7 @@
     <div class="head-actions no-print">
       <a class="btn" href="{% url 'sawanih:dashboard' %}">بېرته لېست ته</a>
       <a class="btn primary" href="{% url 'sawanih:person_edit' p.pk %}">سمول</a>
-      {% if perms.sawanih.delete_person %}<button type="button" class="btn danger" data-delete-url="{% url 'sawanih:api_person_item' p.pk %}" data-name="{{ p.full_name }}" data-after="{% url 'sawanih:dashboard' %}">ړنګول</button>{% endif %}
+      {% if user.is_authenticated %}<button type="button" class="btn danger" data-delete-url="{% url 'sawanih:api_person_item' p.pk %}" data-name="{{ p.full_name }}" data-after="{% url 'sawanih:dashboard' %}">ړنګول</button>{% endif %}
       <button type="button" class="btn" onclick="window.print()">چاپ</button>
     </div>
   </div>
@@ -25,7 +25,7 @@
       <div><dt>بشپړ نوم</dt><dd>{{ p.full_name }}</dd></div>
       <div><dt>د پلار نوم</dt><dd>{{ p.father_name }}</dd></div>
       <div><dt>د نیکه نوم</dt><dd>{{ p.grandfather_name|default:"—" }}</dd></div>
-      <div><dt>د زېږېدو نېټه</dt><dd>{{ p.date_of_birth|date:"Y-m-d"|pd }}</dd></div>
+      <div><dt>د زېږېدو نېټه</dt><dd>{{ p.date_of_birth|jdate }}</dd></div>
       <div><dt>د تذکرې شمېره</dt><dd class="ltr">{{ p.id_number }}</dd></div>
       <div><dt>تلیفون</dt><dd class="ltr">{{ p.phone }}</dd></div>
       <div><dt>بریښنالیک</dt><dd class="ltr">{{ p.email|default:"—" }}</dd></div>
@@ -43,7 +43,9 @@
     <dl class="info">
       <div><dt>اوسنۍ دنده</dt><dd>{{ p.job_title|default:"—" }}</dd></div>
       <div><dt>اداره</dt><dd>{{ p.organization|default:"—" }}</dd></div>
-      <div><dt>د پیل نېټه</dt><dd>{% if p.start_date %}{{ p.start_date|date:"Y-m-d"|pd }}{% else %}—{% endif %}</dd></div>
+      <div><dt>د ګمارنې / پیل نېټه</dt><dd>{{ p.start_date|jdate }}</dd></div>
+      <div><dt>د ګمارنې مکتوب</dt><dd>{% if p.hire_letter_number %}<bdi dir="ltr">{{ p.hire_letter_number|pd }}</bdi> — {{ p.hire_letter_date|jdate }}{% else %}—{% endif %}</dd></div>
+      <div><dt>مکتوب صادرونکې اداره</dt><dd>{{ p.hire_letter_issuer|default:"—" }}</dd></div>
     </dl>
   </section>
 
@@ -63,7 +65,7 @@
     {% endfor %}
   </section>
 
-  <p class="meta">ثبت: {{ p.created_at|date:"Y-m-d H:i"|pd }} — {{ p.created_by.get_username|default:"—" }}{% if p.updated_at and p.updated_by %} · وروستی سمون: {{ p.updated_at|date:"Y-m-d H:i"|pd }} — {{ p.updated_by.get_username }}{% endif %}</p>
+  <p class="meta">ثبت: {{ p.created_at|jdatetime }} — {{ p.created_by.get_username|default:"—" }}{% if p.updated_at and p.updated_by %} · وروستی سمون: {{ p.updated_at|jdatetime }} — {{ p.updated_by.get_username }}{% endif %}</p>
 </main>
 {% include "sawanih/_confirm_dialog.html" %}
 {% endblock %}

@@ -72,7 +72,11 @@ class Person(models.Model):
     # --- دندې معلومات ---
     job_title = models.CharField("دنده", max_length=150, blank=True)
     organization = models.CharField("اداره", max_length=150, blank=True)
-    start_date = models.DateField("د پیل نېټه", null=True, blank=True)
+    start_date = models.DateField("د ګمارنې / پیل نېټه", null=True, blank=True)
+    # مکتوب = the official letter the person was hired under
+    hire_letter_number = models.CharField("د ګمارنې د مکتوب شمېره", max_length=60, blank=True)
+    hire_letter_date = models.DateField("د مکتوب نېټه", null=True, blank=True)
+    hire_letter_issuer = models.CharField("مکتوب صادرونکې اداره", max_length=150, blank=True)
     # --- اضافي ---
     notes = models.TextField("یادښتونه / سوانح", blank=True)
     # --- audit log ---
