@@ -25,6 +25,7 @@ Screenshots of the project.
 <br><br><br><br>
 
 **Search**
+<img width="1410" height="499" alt="search" src="https://github.com/user-attachments/assets/6d0db013-93fd-4a5f-bbc8-525afe68780e" />
 
 
 
