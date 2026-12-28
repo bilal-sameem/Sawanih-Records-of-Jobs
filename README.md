@@ -2,13 +2,16 @@ This is a Sawanih Management System for HR manager. We add educational backgroun
 
 Screenshots of the project.
 <br><br><br><br>
+**Login Screen**
 <img width="1887" height="854" alt="login" src="https://github.com/user-attachments/assets/110cd477-1f25-4502-9f77-eec5870e5caa" />
 
 <br><br><br><br>
+**Dashboard**
 <img width="1894" height="872" alt="dashboard" src="https://github.com/user-attachments/assets/1f58ba0e-1ade-4302-82f7-87eff3b439b4" />
 
 
 <br><br><br><br>
+**Creating new Record**
 <img width="1415" height="781" alt="new_save1" src="https://github.com/user-attachments/assets/63eb2606-156d-48f3-a9f7-f6b0e57c04a2" />
 <br><br><br><br>
 
@@ -16,8 +19,12 @@ Screenshots of the project.
 <br><br><br><br>
 
 
+**Reports**
 <img width="1495" height="801" alt="reports" src="https://github.com/user-attachments/assets/c89824c6-9f53-4b3e-bed6-20ca973f4df2" />
 <br><br><br><br>
+<br><br><br><br>
+
+**Search**
 
 
 
